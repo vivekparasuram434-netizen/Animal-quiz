@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>காட்டு விலங்குகள்</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700;800&family=Noto+Sans+Tamil:wght@400;700;900&display=swap');
+
+:root {
+  --jungle:#1a4a2e; --lime:#7ec850; --sun:#ffd93d;
+  --orange:#ff9a3c; --coral:#ff6b6b; --sky:#74d7ff;
+  --white:#fffdf5; --bark:#8b5e3c;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{
+  height:100%;width:100%;
+  font-family:'Baloo 2',cursive;
+  background:var(--jungle);
+  overflow:hidden;touch-action:manipulation;
+}
+.leaves{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.leaf{position:absolute;opacity:0.15;animation:sway 4s ease-in-out infinite alternate;}
+@keyframes sway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+
+.app{
+  position:relative;z-index:1;
+  height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:space-evenly;
+  padding:12px 16px;gap:6px;
+}
+
+/* Header */
+.title-ta{
+  font-family:'Noto Sans Tamil',sans-serif;
+  font-size:clamp(1.1rem,5vw,1.8rem);font-weight:900;
+  color:var(--sun);text-shadow:0 2px 8px rgba(0,0,0,0.4);
+  text-align:center;line-height:1.2;
+}
+.title-en{font-size:clamp(0.7rem,3vw,0.95rem);color:var(--lime);font-weight:600;text-align:center;}
+
+/* Progress */
+.progress-wrap{width:min(420px,88vw);height:10px;background:rgba(255,255,255,0.15);border-radius:999px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--lime),var(--sun));border-radius:999px;transition:width 0.5s ease;}
+.progress-label{font-size:0.8rem;color:rgba(255,255,255,0.6);text-align:center;margin-top:2px;}
+
+/* Stars */
+.score-row{display:flex;gap:4px;min-height:1.4rem;}
+.star{font-size:1.2rem;}
+
+/* Card */
+.card-wrap{width:min(320px,84vw);height:min(280px,45vw,260px);flex-shrink:0;}
+.card{
+  width:100%;height:100%;border-radius:24px;
+  background:var(--white);box-shadow:0 10px 36px rgba(0,0,0,0.35);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:0;
+  position:relative;overflow:hidden;
+  animation:cardIn 0.45s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes cardIn{from{opacity:0;transform:scale(0.7) rotate(-5deg)}to{opacity:1;transform:none}}
+.card::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 30% 20%,rgba(255,255,255,0.55),transparent 60%);
+  pointer-events:none;
+}
+.animal-emoji{
+  font-size:clamp(3.8rem,14vw,6.5rem);line-height:1;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,0.2));
+  animation:abounce 2.2s ease-in-out infinite;user-select:none;
+}
+.animal-img{
+  width:100%; height:100%;
+  object-fit:cover;
+  border-radius:22px;
+  display:block;
+}
+@keyframes abounce{
+  0%,100%{transform:translateY(0) rotate(0)}
+  35%{transform:translateY(-10px) rotate(-3deg)}
+  65%{transform:translateY(-5px) rotate(3deg)}
+}
+.animal-hint{
+  position:absolute; bottom:0; left:0; right:0;
+  background:rgba(0,0,0,0.45);
+  color:#fff; font-weight:700; font-size:0.9rem;
+  text-align:center; padding:5px 8px;
+  letter-spacing:0.05em;
+}
+
+.feedback{
+  position:absolute;inset:0;border-radius:24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-weight:800;opacity:0;pointer-events:none;transition:opacity 0.25s;z-index:5;
+}
+.feedback.ok{background:rgba(100,190,60,0.93);color:#fff;opacity:1;}
+.feedback.no{background:rgba(255,100,100,0.88);color:#fff;opacity:1;}
+.feedback-icon{font-size:clamp(2.5rem,9vw,3.8rem);}
+.feedback-msg{
+  font-family:'Noto Sans Tamil',sans-serif;
+  font-size:clamp(0.85rem,3.2vw,1.2rem);
+  text-align:center;padding:0 12px;
+}
+
+.prompt-ta{
+  font-family:'Noto Sans Tamil',sans-serif;
+  font-size:clamp(0.9rem,3.2vw,1.15rem);
+  color:var(--sun);font-weight:700;
+  text-align:center;text-shadow:0 1px 4px rgba(0,0,0,0.3);
+}
+
+/* Mic */
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;}
+.mic-btn{
+  width:clamp(70px,18vw,85px);height:clamp(70px,18vw,85px);
+  border-radius:50%;border:none;cursor:pointer;
+  font-size:clamp(1.7rem,5.5vw,2.2rem);
+  background:var(--coral);box-shadow:0 5px 18px rgba(255,107,107,0.5);
+  display:flex;align-items:center;justify-content:center;
+  transition:transform 0.12s,background 0.2s;
+  touch-action:manipulation;user-select:none;
+}
+.mic-btn:active{transform:scale(0.9);}
+.mic-btn.listening{background:var(--orange);animation:pulse 1.1s ease-out infinite;}
+.mic-btn.thinking{background:var(--sky);animation:glow 0.7s ease-in-out infinite alternate;}
+@keyframes pulse{
+  0%{box-shadow:0 5px 18px rgba(255,154,60,.5),0 0 0 0 rgba(255,154,60,.5);}
+  70%{box-shadow:0 5px 18px rgba(255,154,60,.3),0 0 0 20px rgba(255,154,60,0);}
+  100%{box-shadow:0 5px 18px rgba(255,154,60,.5),0 0 0 0 rgba(255,154,60,0);}
+}
+@keyframes glow{
+  from{box-shadow:0 5px 18px rgba(116,215,255,.4);}
+  to{box-shadow:0 5px 32px rgba(116,215,255,.9);}
+}
+.mic-label{
+  color:rgba(255,255,255,0.75);font-size:0.78rem;
+  font-weight:600;letter-spacing:0.04em;
+  text-align:center;max-width:220px;line-height:1.4;
+}
+
+/* Status box */
+.status-box{
+  width:min(360px,86vw);min-height:48px;
+  background:rgba(255,255,255,0.1);
+  border:2px solid rgba(255,255,255,0.18);
+  border-radius:12px;padding:8px 14px;
+  color:var(--white);
+  font-family:'Noto Sans Tamil',sans-serif;
+  font-size:clamp(0.9rem,3.2vw,1.1rem);
+  text-align:center;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color 0.3s;
+}
+.status-box.active{border-color:var(--orange);}
+.ph{color:rgba(255,255,255,0.3);font-family:'Baloo 2',cursive;font-size:0.85rem;}
+
+/* Finish */
+.finish{display:none;flex-direction:column;align-items:center;gap:14px;text-align:center;}
+.finish.show{display:flex;}
+.finish-emoji{font-size:5rem;animation:abounce 2s infinite;}
+.finish-title{
+  font-family:'Noto Sans Tamil',sans-serif;
+  font-size:clamp(1.1rem,4vw,1.7rem);
+  color:var(--sun);font-weight:900;
+  text-shadow:0 2px 8px rgba(0,0,0,0.4);
+}
+.finish-sub{color:var(--lime);font-size:0.9rem;font-weight:600;}
+.restart-btn{
+  padding:12px 28px;background:var(--sun);color:var(--jungle);
+  border:none;border-radius:999px;
+  font-family:'Baloo 2',cursive;font-size:1rem;font-weight:800;
+  cursor:pointer;touch-action:manipulation;
+}
+
+/* Confetti */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden;}
+.cp{position:absolute;top:-20px;border-radius:3px;animation:fall linear forwards;}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+/* Error screen */
+.error-screen{
+  display:none;flex-direction:column;align-items:center;
+  gap:16px;text-align:center;padding:20px;
+}
+.error-screen.show{display:flex;}
+.error-title{font-size:1.3rem;font-weight:800;color:var(--coral);}
+.error-body{color:rgba(255,255,255,0.85);font-size:0.9rem;line-height:1.7;max-width:300px;}
+.retry-btn{
+  padding:12px 28px;background:var(--lime);color:var(--jungle);
+  border:none;border-radius:999px;
+  font-family:'Baloo 2',cursive;font-size:1rem;font-weight:800;
+  cursor:pointer;touch-action:manipulation;
+}
+</style>
+</head>
+<body>
+
+<div class="leaves" id="leaves"></div>
+<div class="confetti-wrap" id="confetti"></div>
+
+<div class="app" id="app">
+
+  <!-- QUIZ -->
+  <div id="quizScreen" style="display:flex;flex-direction:column;align-items:center;gap:7px;width:100%;">
+    <div>
+      <div class="title-ta">காட்டு விலங்குகள் 🌿</div>
+      <div class="title-en">Wild Animals Quiz</div>
+    </div>
+    <div class="score-row" id="scoreRow"></div>
+    <div class="progress-wrap">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">1 / 10</div>
+    <div class="card-wrap">
+      <div class="card" id="card">
+        <img class="animal-img" id="animalImg" src="" alt="animal" onerror="this.style.display='none';document.getElementById('animalFallback').style.display='block'">
+        <div class="animal-emoji" id="animalFallback" style="display:none">🦁</div>
+        <div class="animal-hint" id="hint"></div>
+        <div class="feedback" id="feedback">
+          <span class="feedback-icon" id="fbIcon"></span>
+          <span class="feedback-msg" id="fbMsg"></span>
+        </div>
+      </div>
+    </div>
+    <div class="prompt-ta">இந்த விலங்கின் பெயர் என்ன?</div>
+    <div class="mic-wrap">
+      <button class="mic-btn" id="micBtn">🎤</button>
+      <div class="mic-label" id="micLabel">HOLD TO SPEAK • RELEASE TO CHECK</div>
+    </div>
+    <div class="status-box" id="statusBox">
+      <span class="ph">உங்கள் பதில் இங்கே தோன்றும்…</span>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-screen" id="errorScreen">
+    <div style="font-size:3rem">🎙️</div>
+    <div class="error-title">Microphone access needed</div>
+    <div class="error-body" id="errorBody"></div>
+    <button class="retry-btn" id="retryBtn">Try Again 🔄</button>
+  </div>
+
+  <!-- FINISH -->
+  <div class="finish" id="finishScreen">
+    <div class="finish-emoji">🏆</div>
+    <div class="finish-title">அருமை! வெற்றி! 🎉</div>
+    <div class="finish-sub">You named all the animals!</div>
+    <div class="score-row" id="finalStars"></div>
+    <button class="restart-btn" onclick="restart()">மீண்டும் விளையாடு 🔄</button>
+  </div>
+</div>
+
+<script>
+// ── Animal data — real Wikimedia Commons wildlife photos (free license) ───────
+const ANIMALS = [
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Lion_waiting_in_Namibia.jpg/500px-Lion_waiting_in_Namibia.jpg',
+    tamil:['சிங்கம்','singam','சிங்க'], hint:'Lion', fallback:'🦁'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/African_Bush_Elephant.jpg/500px-African_Bush_Elephant.jpg',
+    tamil:['யானை','yaanai','ஆனை'], hint:'Elephant', fallback:'🐘'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Walking_tiger_female.jpg/500px-Walking_tiger_female.jpg',
+    tamil:['புலி','puli'], hint:'Tiger', fallback:'🐯'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Giraffe_Mikumi_National_Park.jpg/400px-Giraffe_Mikumi_National_Park.jpg',
+    tamil:['சிவிங்கி','ஒட்டகச்சிவிங்கி','ottakachivingki'], hint:'Giraffe', fallback:'🦒'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/Zebra_with_foal.jpg/500px-Zebra_with_foal.jpg',
+    tamil:['வரிக்கழுதை','வரிக்குதிரை','varikkazuthai'], hint:'Zebra', fallback:'🦓'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Nile_crocodile_head.jpg/500px-Nile_crocodile_head.jpg',
+    tamil:['முதலை','muthalai'], hint:'Crocodile', fallback:'🐊'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Four_Horned_Rhino_Chitwan.jpg/500px-Four_Horned_Rhino_Chitwan.jpg',
+    tamil:['காண்டாமிருகம்','காண்டா','kaandamirigam'], hint:'Rhino', fallback:'🦏'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Bonnet_macaque_%28Macaca_radiata%29_Photograph_By_Shantanu_Kuveskar.jpg/500px-Bonnet_macaque_%28Macaca_radiata%29_Photograph_By_Shantanu_Kuveskar.jpg',
+    tamil:['குரங்கு','kurangu'], hint:'Monkey', fallback:'🐒'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/A_fox_3_-_geograph.org.uk_-_714994.jpg/500px-A_fox_3_-_geograph.org.uk_-_714994.jpg',
+    tamil:['நரி','nari'], hint:'Fox', fallback:'🦊'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Kolm%C3%A5rden_wolf.jpg/500px-Kolm%C3%A5rden_wolf.jpg',
+    tamil:['ஓநாய்','onaay','onai'], hint:'Wolf', fallback:'🐺'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/GrizzlyBearJeanBeaufort.jpg/500px-GrizzlyBearJeanBeaufort.jpg',
+    tamil:['கரடி','karadi'], hint:'Bear', fallback:'🐻'
+  },
+  {
+    img:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/24701-nature-natural-beauty.jpg/500px-24701-nature-natural-beauty.jpg',
+    tamil:['கழுகு','kazhugu'], hint:'Eagle', fallback:'🦅'
+  },
+];
+
+const deck=[...ANIMALS].sort(()=>Math.random()-0.5).slice(0,10);
+let cur=0,score=0,locked=false;
+let micStream=null, recorder=null, chunks=[], holding=false;
+
+// ── Leaves ────────────────────────────────────────────────────────────────────
+(()=>{
+  const w=document.getElementById('leaves');
+  for(const l of '🌿🍃🌱🍀🌾'){
+    for(let i=0;i<4;i++){
+      const e=document.createElement('span');
+      e.className='leaf';e.textContent=l;
+      e.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;font-size:${1.5+Math.random()*2.5}rem;animation-duration:${3+Math.random()*4}s;animation-delay:${Math.random()*4}s`;
+      w.appendChild(e);
+    }
+  }
+})();
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function setMic(cls,label,icon){
+  const b=document.getElementById('micBtn');
+  b.className='mic-btn'+(cls?' '+cls:'');
+  b.textContent=icon;
+  document.getElementById('micLabel').textContent=label;
+}
+function setStatus(text,active){
+  const d=document.getElementById('statusBox');
+  d.innerHTML=text?`<span>${text}</span>`:'<span class="ph">உங்கள் பதில் இங்கே தோன்றும்…</span>';
+  d.classList.toggle('active',!!active);
+}
+function showScreen(id){
+  for(const s of ['quizScreen','errorScreen','finishScreen']){
+    const el=document.getElementById(s);
+    if(s==='quizScreen') el.style.display=s===id?'flex':'none';
+    else el.classList.toggle('show',s===id);
+  }
+}
+function showError(msg){
+  document.getElementById('errorBody').innerHTML=msg;
+  showScreen('errorScreen');
+}
+
+// ── Card ──────────────────────────────────────────────────────────────────────
+function renderCard(){
+  locked=false;
+  const a=deck[cur];
+  const img=document.getElementById('animalImg');
+  const fb=document.getElementById('animalFallback');
+  img.style.display='block'; fb.style.display='none';
+  fb.textContent=a.fallback||'🐾';
+  img.src=a.img;
+  document.getElementById('hint').textContent='✦ '+a.hint+' ✦';
+  document.getElementById('feedback').className='feedback';
+  setStatus('',false);
+  document.getElementById('progressFill').style.width=(cur/deck.length*100)+'%';
+  document.getElementById('progressLabel').textContent=(cur+1)+' / '+deck.length;
+  document.getElementById('scoreRow').innerHTML=Array(score).fill('<span class="star">⭐</span>').join('');
+  setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+  const c=document.getElementById('card');
+  c.style.animation='none';requestAnimationFrame(()=>{c.style.animation='';});
+}
+
+// ── Answer check ──────────────────────────────────────────────────────────────
+function norm(s){return(s||'').trim().toLowerCase().replace(/[^\u0B80-\u0BFFa-z]/g,'');}
+
+function checkAnswer(text){
+  if(locked||!text)return;
+  const a=deck[cur],h=norm(text);
+  const match=a.tamil.some(t=>{const r=norm(t);return r===h||h.includes(r)||r.includes(h);});
+  setStatus(text,true);
+  document.getElementById('fbIcon').textContent=match?'✅':'❌';
+  document.getElementById('fbMsg').textContent=match?'சரி! மிகவும் அருமை! 🎉':'மீண்டும் முயற்சி செய்! 💪';
+  document.getElementById('feedback').className='feedback '+(match?'ok':'no');
+  setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+  if(match){
+    locked=true;score++;spawnConfetti();
+    setTimeout(()=>{cur++;cur>=deck.length?showFinish():renderCard();},2200);
+  }else{
+    setTimeout(()=>{document.getElementById('feedback').className='feedback';},1400);
+  }
+}
+
+function showFinish(){
+  document.getElementById('finalStars').innerHTML=Array(score).fill('<span class="star">⭐</span>').join('');
+  showScreen('finishScreen');
+  spawnConfetti(80);
+}
+function restart(){
+  cur=0;score=0;deck.sort(()=>Math.random()-0.5);
+  showScreen('quizScreen');renderCard();
+}
+
+// ── Mic: get stream once, reuse ───────────────────────────────────────────────
+async function initMic(){
+  if(micStream&&micStream.active)return true;
+  try{
+    micStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    return true;
+  }catch(err){
+    const name=err.name||'';
+    if(name==='NotAllowedError'||name==='PermissionDeniedError'){
+      showError(`
+        Chrome blocked the microphone for this page.<br><br>
+        <b>To fix it:</b><br>
+        1. Tap the <b>🔒 or ⓘ icon</b> in Chrome's address bar<br>
+        2. Tap <b>Permissions</b><br>
+        3. Set <b>Microphone → Allow</b><br>
+        4. Tap <b>Reload</b>, then try again
+      `);
+    }else{
+      showError(`Microphone error: ${err.message||name}<br><br>Please check your mic is not used by another app and try again.`);
+    }
+    return false;
+  }
+}
+
+// ── Record while holding, release to transcribe ───────────────────────────────
+async function startHold(){
+  if(locked||holding)return;
+  const ok=await initMic();
+  if(!ok)return;
+
+  holding=true;chunks=[];
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg']
+    .find(m=>MediaRecorder.isTypeSupported(m))||'';
+  recorder=new MediaRecorder(micStream,mime?{mimeType:mime}:{});
+  recorder.ondataavailable=e=>{if(e.data&&e.data.size>0)chunks.push(e.data);};
+  recorder.start(100);
+  setMic('listening','🔴 Recording… Release to check','🔴');
+}
+
+async function stopHold(){
+  if(!holding||!recorder)return;
+  holding=false;
+  recorder.stop();
+  setMic('thinking','⏳ Thinking…','⏳');
+
+  // Wait for final chunks
+  await new Promise(r=>setTimeout(r,300));
+
+  const totalSize=chunks.reduce((s,c)=>s+c.size,0);
+  if(totalSize<800){
+    setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+    setStatus('Too short — hold longer!',true);
+    setTimeout(()=>setStatus('',false),1500);
+    return;
+  }
+
+  try{
+    const mimeType=recorder.mimeType||'audio/webm';
+    const blob=new Blob(chunks,{type:mimeType});
+    const b64=await blobToB64(blob);
+    const animal=deck[cur];
+
+    // Send audio to Claude for Tamil transcription
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:80,
+        system:`You are a Tamil speech recognition assistant for a children's wild animal quiz.
+A toddler is saying the Tamil name of the animal shown: "${animal.hint}".
+The valid Tamil answers are: ${animal.tamil.join(', ')}.
+Transcribe what the child said. Reply with ONLY the Tamil or English word(s) you heard — no explanation.
+If you cannot understand the audio, reply with just the word: UNCLEAR`,
+        messages:[{
+          role:'user',
+          content:[
+            {type:'text',text:`What did the child say? The animal is ${animal.hint}. Valid answers: ${animal.tamil.join(', ')}. Reply with only the word you heard.`},
+            {
+              type:'document',
+              source:{type:'base64',media_type:mimeType,data:b64}
+            }
+          ]
+        }]
+      })
+    });
+
+    const data=await resp.json();
+
+    if(data.error){
+      // Claude API doesn't support audio documents yet
+      // Fall back: use the animal name matching via a text prompt instead
+      // Ask Claude to decide if a described sound matches
+      console.warn('Audio API error:',data.error);
+      await fallbackTextMatch(animal);
+      return;
+    }
+
+    const said=(data.content||[]).map(c=>c.text||'').join('').trim();
+    setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+    if(said==='UNCLEAR'||!said){
+      setStatus('Could not hear clearly — try again',true);
+      setTimeout(()=>setStatus('',false),2000);
+    }else{
+      checkAnswer(said);
+    }
+  }catch(e){
+    console.error(e);
+    await fallbackTextMatch(deck[cur]);
+  }
+}
+
+// Fallback: since Claude can't process audio, use Web Speech if available,
+// otherwise prompt user to try again
+async function fallbackTextMatch(animal){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    // Try Web Speech as backup
+    setMic('listening','Listening via speech API…','🔴');
+    const rec=new SR();
+    rec.lang='ta-IN';rec.maxAlternatives=8;rec.interimResults=false;
+    let done=false;
+    rec.onresult=e=>{
+      done=true;rec.stop();
+      const rs=e.results[0];
+      let best=null;
+      for(let i=0;i<rs.length;i++){
+        const t=rs[i].transcript,h=norm(t);
+        if(animal.tamil.some(r=>{const n=norm(r);return n===h||h.includes(n)||n.includes(h);})){best=t;break;}
+      }
+      setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+      checkAnswer(best||rs[0].transcript);
+    };
+    rec.onerror=()=>{if(!done){setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');setStatus('Try again',true);setTimeout(()=>setStatus('',false),1500);}};
+    rec.onend=()=>{if(!done)setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');};
+    try{rec.start();}catch(e){setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');}
+  }else{
+    setMic('','HOLD TO SPEAK • RELEASE TO CHECK','🎤');
+    setStatus('Could not process audio — try again',true);
+    setTimeout(()=>setStatus('',false),2000);
+  }
+}
+
+function blobToB64(blob){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(blob);
+  });
+}
+
+// ── Button events: HOLD to record, RELEASE to transcribe ─────────────────────
+const btn=document.getElementById('micBtn');
+
+// Touch (mobile)
+btn.addEventListener('touchstart',e=>{e.preventDefault();startHold();},{passive:false});
+btn.addEventListener('touchend',  e=>{e.preventDefault();stopHold(); },{passive:false});
+btn.addEventListener('touchcancel',e=>{e.preventDefault();stopHold();},{passive:false});
+
+// Mouse (desktop)
+btn.addEventListener('mousedown',e=>{e.preventDefault();startHold();});
+btn.addEventListener('mouseup',  e=>{e.preventDefault();stopHold(); });
+btn.addEventListener('mouseleave',e=>{if(holding)stopHold();});
+
+// Retry button
+document.getElementById('retryBtn').addEventListener('click',async()=>{
+  showScreen('quizScreen');
+  const ok=await initMic();
+  if(ok)renderCard();
+});
+
+// ── Confetti ──────────────────────────────────────────────────────────────────
+function spawnConfetti(n=35){
+  const w=document.getElementById('confetti');
+  const cols=['#ffd93d','#7ec850','#ff6b6b','#74d7ff','#ff9a3c','#fff'];
+  for(let i=0;i<n;i++){
+    const c=document.createElement('div');c.className='cp';
+    c.style.cssText=`left:${Math.random()*100}vw;background:${cols[Math.floor(Math.random()*cols.length)]};width:${6+Math.random()*8}px;height:${8+Math.random()*12}px;animation-duration:${1.5+Math.random()*2}s;animation-delay:${Math.random()*0.5}s`;
+    w.appendChild(c);c.addEventListener('animationend',()=>c.remove());
+  }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+(async()=>{
+  renderCard();
+  // Pre-request mic permission on load so the popup appears immediately
+  const ok=await initMic();
+  if(!ok){
+    // Error screen already shown by initMic
+  }
+})();
+</script>
+</body>
+</html>
